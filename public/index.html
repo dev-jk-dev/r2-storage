@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>R2 File Library</title>
+    <style>
+      body { max-width: 760px; margin: 3rem auto; padding: 0 1rem; font: 16px system-ui, sans-serif; color: #172033; }
+      h1 { margin-bottom: .35rem; } form, li { border: 1px solid #d9deea; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+      button { background: #f48120; border: 0; border-radius: 8px; color: white; padding: .65rem 1rem; cursor: pointer; }
+      li { display: flex; justify-content: space-between; gap: 1rem; align-items: center; } a { color: #1769aa; }
+      #status { min-height: 1.5rem; }
+    </style>
+  </head>
+  <body>
+    <h1>R2 File Library</h1>
+    <p>Stream documents and images to Cloudflare R2.</p>
+    <form id="upload-form">
+      <input type="file" name="file" required />
+      <button>Upload file</button>
+    </form>
+    <p id="status"></p>
+    <h2>Stored files</h2>
+    <ul id="files"><li>Loading…</li></ul>
+    <script>
+      const form = document.querySelector("#upload-form");
+      const status = document.querySelector("#status");
+      const files = document.querySelector("#files");
+      const formatBytes = (bytes) => `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+      async function refresh() {
+        const response = await fetch("/api/files");
+        const items = await response.json();
+        files.innerHTML = items.length ? items.map((item) => `<li><span>${item.key}<br><small>${formatBytes(item.size)}</small></span><a href="${item.downloadUrl}">Download</a></li>`).join("") : "<li>No files yet.</li>";
+      }
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault(); status.textContent = "Uploading…";
+        const response = await fetch("/api/files", { method: "POST", body: new FormData(form) });
+        const result = await response.json();
+        status.textContent = response.ok ? `Uploaded ${result.filename}` : result.error;
+        if (response.ok) { form.reset(); refresh(); }
+      });
+      refresh().catch(() => { files.innerHTML = "<li>Could not load files.</li>"; });
+    </script>
+  </body>
+</html>
