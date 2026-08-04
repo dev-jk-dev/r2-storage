@@ -22,3 +22,8 @@ Open <http://localhost:3000>.
 - `GET /api/files/:key` — stream a file download
 
 The upload route uses Busboy and passes the incoming file stream directly to the S3-compatible R2 client; files are not first written to local disk.
+
+## The Why
+Application servers should generally remain stateless. Storing uploads in a bucket means files survive deployments, containers can be replaced without losing data, and multiple application instances can access the same objects.
+
+Cloudflare R2 provides an S3-compatible API, allowing existing AWS SDKs and tools to be used without tying the application to local filesystem storage.
